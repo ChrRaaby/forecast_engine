@@ -39,7 +39,9 @@ class PickerConfig:
     salt: str = "fastlane-1"
     price_band: tuple[float, float] = (0.10, 0.90)
     # Price-strike ladders on crypto are what source B already makes from the feed, so source A leaves them out.
-    exclude_tags: tuple[str, ...] = ("crypto", "bitcoin", "ethereum", "solana", "xrp", "crypto-prices")
+    exclude_tags: tuple[str, ...] = ("crypto", "bitcoin", "ethereum", "solana", "xrp", "crypto-prices",
+                                     # word-count and "will X say Y" markets: denied in the 15 Nov brief, excluded 2026-11-28 (Christian)
+                                     "mention-markets", "tweets-markets")
     # Every tag is a theme (spain, taiwan, nvda, ...): at most `per_theme` questions per run share one, because they resolve together.
     # First seen 2026-11-23: 8 of 12 picks were the Spanish election and 3 Taiwan's, each in an event of its own.
     per_theme: int = 2
@@ -90,6 +92,10 @@ def _rank(key: str, salt: str) -> str:
 ODDS_RULES_RE = re.compile(r"\bodds\b|\b(?:polymarket|kalshi|betting)\b[^.]{0,60}\b(?:price|probabilit)", re.I)
 
 
+# the same kinds of market when the tag is missing: tweet or post counts, "will X say Y", "mentions"
+WORD_COUNT_RE = re.compile(r"#\s*(?:of\s+)?(?:tweets|posts|truth social posts)\b|\bwill [^?]{1,80}\bsay\b|\bmention(?:s|ed)?\b", re.I)
+
+
 def yes_price(raw: dict[str, Any]) -> float | None:
     """The market's YES price from the Gamma payload, or None if it is not there."""
     try:
@@ -114,6 +120,8 @@ def eligible(events: Iterable[dict[str, Any]], now: datetime, cfg: PickerConfig 
                 continue
             m = market_from_polymarket(raw, ev)
             if m is None or m.end is None or not (lo <= m.end <= hi):
+                continue
+            if WORD_COUNT_RE.search(m.title):
                 continue
             if SENTENCE_RE.search(m.title) or ODDS_RULES_RE.search(m.rules or ""):
                 continue  # a question about a market's own odds would show the forecasters market prices
