@@ -37,7 +37,7 @@ async def forecast(
     calls = await asyncio.gather(
         *[llm.complete(
                 model=f.model, prompt=prompt, purpose="forecast", max_tokens=f.max_tokens,
-                reasoning_effort=f.reasoning_effort,
+                reasoning_effort=f.reasoning_effort, **_tier_kwargs(f, q),
             ) for f in cfg.forecasters]
     )
     answer = prompt_versions.answer_path(cfg.prompt_version, q)  # None for the live prompt and for prompt-only variants
@@ -76,6 +76,20 @@ async def forecast(
         record.aggregate = parsing.median_numeric(ok)
         record.flags = guards.numeric_flags(record.aggregate, ok, q.lower_bound, q.upper_bound)
     return record
+
+
+def service_tier_for(f, q: QuestionSnapshot) -> str | None:
+    """B-105: the tier this member asks for on this question; deterministic, so a replay asks the same."""
+    if f.service_tier != "flex":
+        return None
+    if f.standard_every and q.question_id % f.standard_every == 0:
+        return None  # the standard-tier check sample (EXP-019 follow-up)
+    return "flex"
+
+
+def _tier_kwargs(f, q: QuestionSnapshot) -> dict:
+    tier = service_tier_for(f, q)
+    return {"service_tier": tier} if tier else {}  # clients without the argument (test fakes, replay) are never handed it
 
 
 async def _check_polarity(q: QuestionSnapshot, outputs: list[ForecasterOutput], llm: LlmClient, model: str) -> list[str]:

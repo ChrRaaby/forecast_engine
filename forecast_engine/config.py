@@ -21,6 +21,13 @@ class ForecasterSpec:
     # returning no answer, so reasoning effort is capped and the budget raised.
     max_tokens: int = 16000
     reasoning_effort: str = "medium"  # OpenRouter unified reasoning parameter
+    # B-105 / EXP-019 (Christian 2026-11-29): "flex" asks OpenRouter for the half-price, lower-priority tier. Unpublished configs
+    # only: EngineBot refuses a published config that sets it. None = standard (every config before B-105; left out of
+    # to_dict(), so their config_hash() is unchanged).
+    service_tier: str | None = None
+    # With service_tier "flex": every Nth question (by question id) stays on the standard tier, so flex vs standard keeps being
+    # compared while flex runs (EXP-019 follow-up check). 0 = never.
+    standard_every: int = 0
 
 
 FOLLOWUP_MODES = ("gaps", "against", "control")
@@ -172,10 +179,16 @@ class BotConfig:
 
     def to_dict(self) -> dict:
         d = asdict(self)
+        for f in d["forecasters"]:
+            if f["service_tier"] is None and f["standard_every"] == 0:
+                del f["service_tier"], f["standard_every"]  # B-105 off: dict and config_hash() as before the fields existed
         for step in ("followup", "source_block", "brief_writer", "news"):
             if d["research"][step] is None:
                 del d["research"][step]  # off: leave the dict, and so config_hash(), as it was before the field existed
         return d
+
+    def uses_flex(self) -> bool:
+        return any(f.service_tier == "flex" for f in self.forecasters)
 
     def config_hash(self) -> str:
         blob = json.dumps(self.to_dict(), sort_keys=True).encode()
@@ -251,7 +264,9 @@ EXP013_ARMS: dict[str, BotConfig] = {
 # of 3.1 Pro's on the same questions ($0). OpenRouter list price 2026-11-14: $2/$10 per M (intro; Google says $4/$20 later).
 # One member, so min_successful_forecasters=1. To stop it, remove **CHALLENGER_SHADOWS.
 CHALLENGER_SHADOWS: dict[str, BotConfig] = {
-    "challenger-gemini-4-carbon": replace(TOURNAMENT_BASE_CONFIG, forecasters=(ForecasterSpec("google/gemini-4-carbon"),),
+    # B-105 (Christian 2026-11-29, after the EXP-019 pilot: Carbon passed, $6.11): flex tier, every 5th question standard.
+    "challenger-gemini-4-carbon": replace(TOURNAMENT_BASE_CONFIG, forecasters=(
+                                              ForecasterSpec("google/gemini-4-carbon", service_tier="flex", standard_every=5),),
                                           min_successful_forecasters=1),
 }
 # EXP-016 (B-98, F-24; Christian's OK 2026-11-15): spiky counts arm S1 as an unpublished shadow after an inconclusive screen.
