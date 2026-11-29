@@ -103,13 +103,21 @@ Items 1–6 built 2026-11-26 (same PR as this card; `fastlane/arms.py`, `fastlan
    `fastlane/experiments.py`; a run serves one experiment.
 6. ✓ DeepSeek pinned to **Wafer** in lane runs, the host EXP-015 and EXP-016 used. Note: Wafer serves it quantized (mxfp4,
    OpenRouter's endpoint list 2026-11-26), not the unquantized host protocol §5 asks for; chosen for comparability with those runs.
-   The tournament shadows B and C are compared with are not pinned.
+   The tournament shadows B and C are compared with are not pinned. **Christian, 2026-11-28: no preference; Wafer kept** on Claude's
+   recommendation: one host for every arm and the whole run, and OpenRouter lists no DeepSeek host as full precision (the others say
+   "unknown"), so there was nothing verifiably better to switch to.
 7. Dry-run lists: 24 Nov (×2, 15 minutes apart: 17 of 18 shared, counts once), 25 Nov (9 new), 26 Nov (10 new), on until 1 Dec
    (Christian 2026-11-26). Over three days 23 different Polymarket questions from 22 events, about 7 new a day, plus 6 code-made, so
    about 90 a week and **about three weeks to 280** (estimate). Mix: elections (Spain, Taiwan, Victoria, Gagauzia, Quito, Maribor),
    share and commodity price levels, Musk's tweet count, Trump's meetings, Hormuz ship traffic, the FAA ground stop. Final count
    and mix written here when the listing ends.
-8. Christian: secrets in the data repo, an AskNews reading (the 23 Nov one expires on 29 Nov), the cron-job.org trigger.
+8. Christian: ✓ secrets in the data repo (2026-11-28, checked by the workflow's `check-secrets` mode); an AskNews reading (the 23 Nov
+   one expires on 29 Nov; he gives a new one after the renewal and the lane need not wait for it); the cron-job.org trigger.
+9. ✓ **Mention and word-count markets left out** (Christian, 2026-11-28; the 15 Nov brief denied them, and the first build only
+   capped them): tags `mention-markets` and `tweets-markets`, plus a title check for the same kinds. They were 9 of 59 Polymarket
+   questions in the dry-run lists.
+10. **Supply varies a lot:** on Saturday 28 Nov only 4 markets were eligible (1 after the theme cap) after the elections of the week
+    before. The three-week estimate above assumed a weekday rate. The code-made questions (6 a day) are steady.
 
 ## Choices (decided by Christian 2026-11-26: "i approve the recommendation for each of the three choices")
 1. **Controls A2 and N: yes** (about $6).

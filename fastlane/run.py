@@ -240,7 +240,7 @@ def pilot_table(root: Path, low: str = "cheap", high: str = "effort-high") -> tu
                 ok = False
     verdict = ("**Pass**: every model answered and parsed on at least "
                f"{EFFORT_PILOT_MIN_OK} of {EFFORT_PILOT_QUESTIONS} at high effort, no call over {EFFORT_PILOT_MAX_SECONDS:.0f} s."
-               if ok else "**Not passed**: see the card (raise that model's max_tokens once and repeat, else report).")
+               if ok else "**Not passed**: report to Christian before freezing (card).")
     return "\n".join(["# EXP-018 pilot (no scores)", "", *lines, "", verdict]), ok
 
 

@@ -81,6 +81,23 @@ research, by running four versions on the same FAST lane questions:
   - **Model fails:** report to Christian before freezing. A repeat with that model's `max_tokens` raised once (48,000) needs a
     small arm change first; it is not built.
 
+## Pilot result (2026-11-28, no scores; counted as passed by Christian)
+Run on Christian's "go" (GitHub Actions run 46182109803, data repo `fastlane/pilot-effort/`). It cost **$0.147 real**: OpenRouter
+plus Gemini tokens. The ledger books **$0.287**, which adds Google's search fee at list price and stays inside the free tier.
+7 AskNews credits; the odds filter removed text on 4 of the 7 questions.
+
+The picker found only 3 Polymarket questions on a Saturday, plus 4 code-made ones, so the run had **7 questions, not 10**. The pass
+rule asks for at least 9 answers per model, so the run formally fails it. Every other part passed:
+
+| Model | Median output tokens, medium → high | Max seconds at high | Parsed at high | Cut off |
+|---|---|---|---|---|
+| DeepSeek V4.1 Flash (Wafer) | 3,045 → 5,395 | 62 | 7 of 7 | 0 |
+| Gemini 3.5 Flash-Lite | 1,170 → 1,823 | 8 | 7 of 7 | 0 |
+| GPT-6 Luna | 722 → 1,259 | 18 | 7 of 7 | 0 |
+
+All three models respond to "high" with about 1.6–1.8× the output. A high-effort arm costs about 1.6× a medium one, so 280 questions
+cost about $9 for B and D, not $11. **Christian, 2026-11-28: counted as passed** ("i agree with your recommendations"); no repeat.
+
 ## To build before the pilot (code, no spend): built 2026-11-26
 1. ✓ **Joint run** (`--experiment EXP-017,EXP-018`; `fastlane/experiments.py` `plan`): every arm runs once; B's and D's calls are
    paid from EXP-018's line, the rest and the shared research from EXP-017's. Each card keeps its own cap; at $25 only B and D stop
