@@ -66,10 +66,19 @@ def test_picker_respects_max_picks_already_picked_tag_caps_and_is_deterministic(
     first = picker.pick(events, NOW, cfg=picker.PickerConfig(max_picks=20))
     again = picker.pick(events, NOW, {q.key for q in first[:3]}, picker.PickerConfig(max_picks=20))
     assert not {q.key for q in first[:3]} & {q.key for q in again}
-    tweets = [_event(i, [_market(200 + i)], tags=("tweets-markets",)) for i in range(6)]
-    assert len(picker.pick(tweets, NOW)) == 2
+    recurring = [_event(i, [_market(200 + i)], tags=("recurring",)) for i in range(6)]
+    assert len(picker.pick(recurring, NOW)) == 4  # a tag with its own cap
     a = [q.key for q in picker.pick(events, NOW)]
     assert a == [q.key for q in picker.pick(list(reversed(events)), NOW)]
+
+
+def test_picker_leaves_out_word_count_and_mention_markets():
+    events = [_event(1, [_market(1)], tags=("tweets-markets",)), _event(2, [_market(2)], tags=("mention-markets",)),
+              _event(3, [_market(3, title="Elon Musk # tweets November 27 - December 4?: Will he post 280-299?")]),
+              _event(4, [_market(4, title="What will Jensen Huang say during his keynote?: Will Jensen Huang say Robot?")]),
+              _event(5, [_market(5, title="Will Powell mention inflation?")]),
+              _event(6, [_market(6, title="Will the November unemployment rate be 4.0%?")])]
+    assert [q.meta["market_id"] for q in picker.pick(events, NOW)] == ["6"]
 
 
 def test_picker_drops_questions_about_market_odds():
