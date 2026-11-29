@@ -210,6 +210,10 @@ class EngineBot(ForecastBot):
             llms={"default": None, "summarizer": None, "researcher": None, "parser": None},
             enable_summarize_research=False,
         )
+        # B-105: the flex tier is for unpublished configs only; a published one that asks for it is refused before any call.
+        for published in (cfg, fallback_cfg):
+            if published is not None and published.uses_flex():
+                raise ValueError("a published config may not use the flex service tier (B-105)")
         self.clock, self.cfg, self.llm, self.writer = clock, cfg, llm, writer
         # B-85: the published forecast runs on the live key's client; shadows and experiments keep `llm` (the old key)
         self.live_llm = live_llm or llm

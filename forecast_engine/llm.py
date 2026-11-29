@@ -1,6 +1,7 @@
 """Thin async client for OpenRouter chat completions that records tokens and the provider-reported cost."""
 from __future__ import annotations
 
+import asyncio
 import os
 import time
 from collections.abc import Mapping
@@ -18,6 +19,11 @@ class LlmClient(Protocol):
     async def complete(
         self, *, model: str, prompt: str, purpose: str, max_tokens: int, reasoning_effort: str | None = None
     ) -> LlmCall: ...
+    # OpenRouterClient also takes service_tier="flex" (B-105); core.forecast passes it only when a config asks for flex.
+
+
+FLEX_RETRY_WAIT_S = 30.0
+FLEX_TIMEOUT_S = 300.0
 
 
 class OpenRouterClient:
@@ -33,7 +39,39 @@ class OpenRouterClient:
         self._client = AsyncOpenAI(base_url=OPENROUTER_BASE_URL, api_key=key, timeout=timeout_s, max_retries=2)
 
     async def complete(
-        self, *, model: str, prompt: str, purpose: str, max_tokens: int, reasoning_effort: str | None = None
+        self, *, model: str, prompt: str, purpose: str, max_tokens: int, reasoning_effort: str | None = None,
+        service_tier: str | None = None,
+    ) -> LlmCall:
+        """B-105: service_tier="flex" asks for the half-price tier. A refused flex call is retried once after
+        FLEX_RETRY_WAIT_S, then sent on the standard tier, so a shadow never goes missing; call.extra records what happened."""
+        if service_tier not in (None, "flex"):
+            raise ValueError(f"unsupported service_tier {service_tier!r}")
+        if service_tier != "flex":
+            return await self._complete(model=model, prompt=prompt, purpose=purpose, max_tokens=max_tokens,
+                                        reasoning_effort=reasoning_effort, service_tier=None)
+        errors: list[str] = []
+        for attempt in range(2):
+            call = await self._complete(model=model, prompt=prompt, purpose=purpose, max_tokens=max_tokens,
+                                        reasoning_effort=reasoning_effort, service_tier="flex")
+            if not call.error or call.output.strip():
+                call.extra["flex_attempts"] = attempt + 1
+                if errors:
+                    call.extra["flex_errors"] = errors
+                return call
+            errors.append(call.error)
+            if attempt == 0:
+                await self._sleep(FLEX_RETRY_WAIT_S)
+        call = await self._complete(model=model, prompt=prompt, purpose=purpose, max_tokens=max_tokens,
+                                    reasoning_effort=reasoning_effort, service_tier=None)
+        call.extra.update(flex_fallback=True, flex_errors=errors, tier_requested="flex")
+        return call
+
+    async def _sleep(self, s: float) -> None:
+        await asyncio.sleep(s)
+
+    async def _complete(
+        self, *, model: str, prompt: str, purpose: str, max_tokens: int, reasoning_effort: str | None,
+        service_tier: str | None,
     ) -> LlmCall:
         params: dict = {"max_tokens": max_tokens}
         extra_body: dict = {"usage": {"include": True}}  # ask OpenRouter for the exact $ cost in `usage`
@@ -43,6 +81,9 @@ class OpenRouterClient:
         pin = self._pins.get(model)
         if pin:
             extra_body["provider"] = {"order": [pin], "allow_fallbacks": False}
+        if service_tier:
+            extra_body["service_tier"] = service_tier
+            params["service_tier"] = service_tier
         call = LlmCall(
             purpose=purpose,
             provider="openrouter",
@@ -60,6 +101,7 @@ class OpenRouterClient:
                 messages=[{"role": "user", "content": prompt}],
                 max_tokens=max_tokens,
                 extra_body=extra_body,
+                **({"timeout": FLEX_TIMEOUT_S} if service_tier else {}),
             )
         except Exception as e:  # recorded, not raised: one failed forecaster must not sink the question
             call.error = f"{type(e).__name__}: {e}"
@@ -76,6 +118,9 @@ class OpenRouterClient:
         if getattr(resp, "id", None):
             call.extra["generation_id"] = resp.id
         call.extra["finish_reason"] = resp.choices[0].finish_reason if resp.choices else None
+        served_tier = (getattr(resp, "model_extra", None) or {}).get("service_tier") or getattr(resp, "service_tier", None)
+        if service_tier or served_tier not in (None, "default", "standard"):
+            call.extra["service_tier"] = served_tier  # B-105: the tier OpenRouter says served the call
         if resp.usage is not None:
             call.tokens_in = resp.usage.prompt_tokens
             call.tokens_out = resp.usage.completion_tokens
