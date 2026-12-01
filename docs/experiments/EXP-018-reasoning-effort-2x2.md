@@ -1,11 +1,11 @@
 # EXP-018: thinking harder × better research (reasoning effort 2×2, FAST lane)
 
-_**DRAFT 2026-11-26, not frozen.** Merging this draft does not freeze it. It is frozen by a dated "Frozen" line below, after the pilot
-and before the first scored run. Results section filled by the analysis tool. From the card Christian approved on 2026-11-16 ("lets
+_Card written 2026-11-26 and frozen 2026-12-01, after the pilot (2026-11-28) and before the first scored run. Nothing above "Results"
+changes after the freeze except by a dated amendment. Results section filled by the analysis tool. From the card Christian approved on 2026-11-16 ("lets
 go with that experiment"; project files, `proposals/reasoning-effort-2x2-card-and-brief.md`); changes against it are listed at the
 end._
 
-- **Frozen:** no
+- **Frozen:** 2026-12-01 (this PR's merge commit). Runs with EXP-017 on the same questions from Christian's final "go".
 - **Date / author:** 2026-11-26, Claude (PC thread), for Christian.
 
 ## In plain words
@@ -32,7 +32,8 @@ research, by running four versions on the same FAST lane questions:
   16,000 → 32,000. Research, the polarity check and helper calls are untouched (`fastlane/arms.py`, `high_effort`; tested).
   - The larger `max_tokens` is part of the treatment. The limit covers thinking plus answer, and DeepSeek already reached 16,000 on
     3 of 210 medium-effort answers on the tournament cheap shadow (14–26 Nov, finish reason "length").
-  - Arm hashes are written in at freeze.
+  - Arm hashes at freeze (`frontier-2026-11-24`): A `cheap` 714ff99803b1, B `effort-high` c34541d1b90f, C `exp013-c-writer`
+    aabd61c581b0, D `writer-effort-high` 536a3cd7a602.
 - **Question set:** every FAST lane question picked while the run is on, resolved by the look, with a valid forecast from all four
   arms. Same pool, clusters and void rule as EXP-017. A and C are EXP-017's arms on the same questions and the same research, so
   they are paid once (Christian, 2026-11-26: run together if ready).
@@ -70,8 +71,8 @@ research, by running four versions on the same FAST lane questions:
 - **Cost (measured 2026-11-26 on 210 cheap-shadow answers per model, costs and tokens only, no scores read):**
   - At medium, forecasting costs about $0.009 a question for the three models: Luna $0.001, Gemini $0.004, DeepSeek $0.004. DeepSeek
     already writes the most (median 3,800 output tokens, p90 9,200).
-  - If high doubles that, B and D add about $0.04 a question together: **about $11 for 280, $12 for 320**. If it triples, about
-    $16 for 280.
+  - If high doubles that, B and D add about $0.04 a question together: about $11 for 280. **The pilot measured about 1.6×**, so
+    about **$9 for 280, $10 for 320**.
   - Hard cap **$25** on this card's own line, inside the lane's $80. With EXP-017's $45 that leaves about $10 of the lane's $80 for
     the later prompt cards.
   - No extra AskNews credits or Google searches, because the research is shared.
