@@ -1,11 +1,11 @@
 # EXP-017: FAST lane calibration (does the lane tell us what the tournament tells us?)
 
-_**DRAFT 2026-11-24, not frozen.** Merging this draft does not freeze it. It is frozen by a dated "Frozen" line below, added after
-the third dry-run list and Christian's answers to the open choices, and before the first model call. Results section filled by the
-analysis tool. Starting point: Christian's decisions and the draft card of 2026-11-15 (project files,
+_Card written 2026-11-24 and frozen 2026-12-01, before any model call of this experiment. Nothing above "Results" changes after the
+freeze except by a dated amendment. Results section filled by the analysis tool. Starting point: Christian's decisions and the draft card of 2026-11-15 (project files,
 `proposals/fast-lane-card-and-build-brief.md`) and the two design reviews of 2026-11-16._
 
-- **Frozen:** no
+- **Frozen:** 2026-12-01 (this PR's merge commit). Dry run ended 1 Dec; Christian's choices 26 and 28 Nov. It runs on his final "go"
+  (the data repo's `fastlane/ON` file), together with EXP-018 on the same questions (`fastlane/EXPERIMENTS` = `EXP-017,EXP-018`).
 - **Date / author:** 2026-11-24, Claude (PC thread), for Christian. Choices decided and prerequisites built 2026-11-26.
 
 ## In plain words
@@ -81,12 +81,13 @@ this card can change the live bot.
   | Controls A2, N (choice 1; N assumed like A) | $0.021 | $0.021 |
   | Research tokens: base Gemini + writer | $0.012 | $0.012 |
   | Google searches, about 4.8 | $0 inside the 5,000 free a month | $0.068 |
-  | AskNews, 1 credit | $0.009 | $0.009 |
-  | **Total** | **$0.074** | **$0.141** |
+  | AskNews, 1 credit at $0.02 (usage page, 2026-11-29; the earlier $0.009 was wrong) | $0.020 | $0.020 |
+  | **Total** | **$0.085** | **$0.152** |
 
-  280 questions ≈ **$21 real / $40 booked**; 320 ≈ $24 / $45. Without the controls about $6 less. Hard cap for this card **$45
-  booked**, inside the lane's $80 (real spend, Christian 2026-11-15; the ledger books list price, so it stops early, never late).
-  The ledger does not include AskNews (about $3 for 320). About 1,540 Google searches on top of about 2,000 a month already used
+  280 questions ≈ **$24 real / $43 booked**; 320 ≈ $27 / $49. Without the controls about $6 less. Hard cap for this card **$45 on the
+  lane's ledger**, inside the lane's $80 (real spend, Christian 2026-11-15; the ledger books Google's fee at list price, so it stops
+  early, never late). The ledger does not include AskNews (about $6 for 320, from the AskNews wallet), so 320 questions book about
+  $42 on it. About 1,540 Google searches on top of about 2,000 a month already used
   (a lower bound). The experiments key was at $83 of its $250 limit on 2026-11-24 and on course to reach it about 2027-01-15 without
   this run.
 
@@ -106,13 +107,21 @@ Items 1–6 built 2026-11-26 (same PR as this card; `fastlane/arms.py`, `fastlan
    The tournament shadows B and C are compared with are not pinned. **Christian, 2026-11-28: no preference; Wafer kept** on Claude's
    recommendation: one host for every arm and the whole run, and OpenRouter lists no DeepSeek host as full precision (the others say
    "unknown"), so there was nothing verifiably better to switch to.
-7. Dry-run lists: 24 Nov (×2, 15 minutes apart: 17 of 18 shared, counts once), 25 Nov (9 new), 26 Nov (10 new), on until 1 Dec
-   (Christian 2026-11-26). Over three days 23 different Polymarket questions from 22 events, about 7 new a day, plus 6 code-made, so
-   about 90 a week and **about three weeks to 280** (estimate). Mix: elections (Spain, Taiwan, Victoria, Gagauzia, Quito, Maribor),
-   share and commodity price levels, Musk's tweet count, Trump's meetings, Hormuz ship traffic, the FAA ground stop. Final count
-   and mix written here when the listing ends.
-8. Christian: ✓ secrets in the data repo (2026-11-28, checked by the workflow's `check-secrets` mode); an AskNews reading (the 23 Nov
-   one expires on 29 Nov; he gives a new one after the renewal and the lane need not wait for it); the cron-job.org trigger.
+7. ✓ Dry run, 24 Nov to 1 Dec (9 lists, listing switched off 1 Dec): **36 different Polymarket events** in 8 days.
+   - New events per list: 12, 1, 4, 5, 4, 1, 1, 3, 5. Since the elections of 24–30 Nov were exhausted and the mention and word-count
+     markets left out (28 Nov), it is **about 3 a day**.
+   - Code-made questions: a steady 6 a day (temperature 22, FX 8, crypto 7, earthquakes 3 over the period, as designed).
+   - So real runs should pick about 9 questions a day, about **60 a week**, and reach 280 in about **4½ weeks**, over Christmas
+     (estimate). Picking is allowed to 2027-01-20 and the look is on 2027-01-31 at the latest.
+   - Themes seen: share and commodity price levels (the largest group), elections (Spain, Taiwan, Victoria, Gagauzia, Quito,
+     Maribor), Trump's meetings, Hormuz ship traffic, the FAA ground stop, the US unemployment rate.
+   - **Consequence, fixed now:** about two thirds of the questions will be code-made number questions, against about half in the
+     tournament, and they are mostly temperatures. Step 3 (agreement) is therefore read on the whole set as planned. The report
+     also gives step 3's signs for Polymarket questions alone and says plainly that the mix differs from the tournament's.
+8. Christian: ✓ secrets in the data repo (2026-11-28, checked by the workflow's `check-secrets` mode).
+   - ✓ AskNews reading 2026-11-29: new period, wallet counted as $13.68 after a pending deduction. It is needed weekly while the lane
+     runs; a top-up of about $10 is suggested before mid-January.
+   - Still to do before "go": the cron-job.org trigger (steps sent with the freeze).
 9. ✓ **Mention and word-count markets left out** (Christian, 2026-11-28; the 15 Nov brief denied them, and the first build only
    capped them): tags `mention-markets` and `tweets-markets`, plus a title check for the same kinds. They were 9 of 59 Polymarket
    questions in the dry-run lists.

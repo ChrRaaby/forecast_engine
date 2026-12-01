@@ -53,6 +53,19 @@ Each threat has a control and an **automated check**. A control without a check 
 - **Stratification:** report by question type (binary / MC / numeric) and domain. Split DEV/HOLDOUT stratified by type and time.
   Related questions (same series or event) go in the same split and form one cluster for statistics.
 
+- **FAST pool (fast lane, from EXP-017, added 2026-12-01).** Short-dated questions that are not tournament questions:
+  (A) Polymarket questions closing within 3–7 days, (B) number questions written by code on public data series. Arms run
+  unpublished, at the same moment, on the cheap roster (`fastlane/`, data in the private data repo). Rules:
+  1. FAST results are reported separately and never pooled with tournament questions.
+  2. They are **screens** in the sense of §8: a FAST win can earn an arm a tournament shadow or a no-harm switch decided by
+     Christian, never a live change on its own.
+  3. This status is reviewed once, after the calibration run (EXP-017), and only Christian changes it.
+  4. Every FAST report shows results split by source and by days to resolution, and states the limits: a different question mix
+     and a shorter horizon than FutureEval.
+  5. A market's price is never shown to a model. It is stored at pick time apart from everything a model reads, and market
+     odds are scrubbed from the research.
+  6. Spend counts as real spend against the fast-lane line ($80 to 2027-01-31), with one capped line per experiment.
+
 ## 4. Metrics
 - **Primary (pre-declared per experiment; default from 2026-11-11):** the **Metaculus baseline score per question across all
   question types** (binary, multiple choice, numeric, discrete; each log-based, `evals/scoring.py`), one value per question, compared
@@ -239,3 +252,5 @@ Systematic disagreement means the harness is wrong (leakage or distribution mism
 - 2026-11-12: §5 measured noise table, "read k off the table" rule and "prefer designs that share model answers"; §8 note on
   the four-run reanalysis. Christian approved the non-determinism report's recommendations (backlog B-91).
 - 2026-11-12: §5 one host per open-weight model inside an experiment (`--pin-hosts`, B-93).
+- 2026-12-01: §3 FAST pool rules, with the EXP-017 freeze (text of the 15 Nov fast-lane draft; Christian approved adding it at the
+  freeze, 2026-11-26).
