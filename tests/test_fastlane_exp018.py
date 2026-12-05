@@ -187,6 +187,15 @@ def test_pilot_table_pass_and_fail(tmp_path):
     assert not ok and "Not passed" in table
 
 
+def test_run_stops_starting_questions_at_the_time_cap(tmp_path, offline_research):
+    ticks = iter([0, 60 * 20, 60 * 39, 60 * 41, 60 * 50])  # minutes into the run when each question would start
+    out = asyncio.run(run.run_questions(_qs(5), ("cheap",), FixedClock(NOW), _Llm(),
+                                        SpendGuard(state_path=tmp_path / "s.json", init_ok=True), _news(tmp_path), root=tmp_path,
+                                        max_run_usd=5.0, max_minutes=40, elapsed=lambda: next(ticks)))
+    assert out["questions"] == 3 and "time cap" in out["stopped"]
+    assert len(run.load_picks(tmp_path)) == 3  # questions not started are not marked as picked
+
+
 def test_pilot_and_run_refuse_without_go(monkeypatch, capsys):
     monkeypatch.delenv("FASTLANE_ON", raising=False)
     assert run.main(["--pilot-effort"]) == 2
