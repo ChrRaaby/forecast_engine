@@ -17,7 +17,7 @@ def _fact(arm="live", days_ago=1.0, forecasts=0.17, steps=0.02, credits=7, queri
             "openrouter_steps": steps, "gemini_steps": gemini, "credits": credits, "queries": queries}
 
 
-def _lines(facts, season=(), keys=(), limit=250.0, reading=None, lane=0):
+def _lines(facts, season=(), keys=(), limit=250.0, reading=None, lane=0):  # no account reading: B-106 line is INFO
     return {x.key: x for x in cw.evaluate(facts, list(season), list(keys), limit, reading, lane, NOW)}
 
 
@@ -185,3 +185,63 @@ def test_the_notification_stays_on_screen_and_its_text_cannot_break_it(monkeypat
     t = ET.fromstring(got["COST_WATCH_TOAST"])
     assert t.get("scenario") == "reminder" and t.find("actions/action").get("arguments") == "dismiss"
     assert [x.text for x in t.iter("text")] == ["a & b", "<x> \"y\" 'z' $100"]
+
+
+# ------------------------------------------------------------------------------------------- B-106 account balance
+BAL = "OpenRouter account balance"
+
+
+def _bal(credits=225.0, usage=125.0, rows=None, season=(), keys=()):
+    return {x.key: x for x in cw.evaluate([], list(season), list(keys), None, None, 0, NOW, account={"credits": credits, "usage": usage},
+                                          account_rows=rows)}[BAL]
+
+
+def test_balance_is_not_checked_without_a_management_key():
+    x = _lines([])[BAL]
+    assert x.status == "INFO" and "OPENROUTER_MANAGEMENT_KEY" in x.text
+
+
+def test_balance_warns_by_days_left_at_the_account_pace():
+    rows = [("2026-11-16T12:00", 60.0), ("2026-11-23T12:00", 102.0)]  # $6 a day
+    ok = _bal(225.0, 102.0, rows)  # $123 left: about 20 days
+    assert ok.status == "OK" and "about 20 days" in ok.text and not ok.urgent
+    low = _bal(162.0, 102.0, rows)  # $60 left: 10 days
+    assert low.status == "WARN" and not low.urgent
+    gone = _bal(117.0, 102.0, rows)  # $15 left: 2.5 days, shown at once
+    assert gone.status == "WARN" and gone.urgent and "2026-11-25" in gone.text
+
+
+def test_a_top_up_does_not_change_the_pace():
+    rows = [("2026-11-16T12:00", 60.0), ("2026-11-23T12:00", 102.0)]
+    assert "$6.00 a day" in _bal(500.0, 102.0, rows).text
+
+
+def test_balance_pace_falls_back_to_the_two_keys_then_to_the_floor():
+    season = [("2026-11-13T10:00", 31.0), ("2026-11-23T10:00", 41.0)]  # $1 a day
+    keys = [("2026-11-13T10:00", 20.0), ("2026-11-23T10:00", 50.0)]  # $3 a day
+    x = _bal(150.0, 125.0, None, season, keys)  # $25 left at $4 a day
+    assert x.status == "WARN" and "$4.00 a day (live key + experiments key)" in x.text
+    assert _bal(150.0, 100.0).status == "OK" and "no pace yet" in _bal(150.0, 100.0).text
+    assert _bal(105.0, 100.0).status == "WARN" and _bal(105.0, 100.0).urgent
+
+
+def test_an_urgent_balance_alert_does_not_wait_for_the_evening(tmp_path, monkeypatch):
+    shown = []
+    monkeypatch.setattr(cw, "toast", lambda title, text: shown.append(title) or True)
+    monkeypatch.setattr(cw, "openrouter_key", lambda: None)
+    monkeypatch.setattr(cw, "openrouter_account", lambda: {"credits": 125.0, "usage": 120.0})
+    cw.run(True, True, datetime(2026, 11, 24, 9).astimezone(), tmp_path, tmp_path)
+    assert shown == ["Forecast bot: OpenRouter balance running low"]
+    hist = [json.loads(x) for x in (tmp_path / "history.jsonl").read_text().splitlines()]
+    assert hist[-1]["account_usage_usd"] == 120.0 and "experiments_key_usd" not in hist[-1]
+
+
+def test_a_normal_key_cannot_read_the_balance(monkeypatch):
+    import requests
+
+    class R:
+        status_code = 403
+
+    monkeypatch.setenv("OPENROUTER_MANAGEMENT_KEY", "not-a-management-key")
+    monkeypatch.setattr(requests, "get", lambda *a, **k: R())
+    assert cw.openrouter_account() is None
