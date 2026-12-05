@@ -21,6 +21,7 @@ import json
 import logging
 import os
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -45,6 +46,9 @@ from .types import FastQuestion, GetJson
 
 logger = logging.getLogger("fastlane")
 ROOT = Path("data/fastlane")
+# The workflow job stops at 60 minutes; one question with all seven arms takes up to about 6. A question is not started after this
+# many minutes, so the run ends in time to save its state (2026-12-03: a run cancelled at 60 minutes left RUNNING behind).
+DEFAULT_MAX_MINUTES = 40.0
 DEFAULT_MAX_RUN_USD = 2.0  # one run is a handful of questions at about $0.05-0.10 each; the $80 lane cap is the long-run limit
 DEFAULT_ARMS = EXPERIMENTS[DEFAULT_EXPERIMENT].arms
 NEWS_CREDITS = 1 + 5  # EXP-013 D: keyword latest search + historical search (research_v2.CREDITS_*)
@@ -93,7 +97,8 @@ def _google_queries(calls) -> int:
 
 async def run_questions(qs: list[FastQuestion], arms: tuple[str, ...], clock: Clock, llm: LlmClient, spend: SpendGuard,
                         news: AskNewsGuard, root: Path = ROOT, max_run_usd: float = DEFAULT_MAX_RUN_USD,
-                        experiment: str | None = None, owners: dict[str, str] | None = None) -> dict[str, Any]:
+                        experiment: str | None = None, owners: dict[str, str] | None = None,
+                        max_minutes: float = DEFAULT_MAX_MINUTES, elapsed=None) -> dict[str, Any]:
     """owners: arm -> the experiment whose ledger line pays for it (default: `experiment` for all). The shared research is paid by
     the primary `experiment`; a joined experiment whose cap is used up loses only its own arms."""
     owners = owners or {}
@@ -106,9 +111,14 @@ async def run_questions(qs: list[FastQuestion], arms: tuple[str, ...], clock: Cl
     writers = {a: RecordWriter(f"{run_id}-fast-{a}", root=root / "forecasts") for a in arms}
     summary = {"questions": 0, "records": 0, "failed": 0, "usd": 0.0, "asknews_credits": 0, "asknews_skipped": 0,
                "odds_scrubbed_questions": 0, "research_incomplete": 0, "arms_capped": 0, "stopped": None}
+    start = time.monotonic()
+    elapsed = elapsed or (lambda: time.monotonic() - start)
     for fq in qs:
         if summary["usd"] >= max_run_usd:
             summary["stopped"] = f"run cost cap ${max_run_usd:g}"
+            break
+        if elapsed() >= max_minutes * 60:
+            summary["stopped"] = f"time cap {max_minutes:g} min (the rest are picked again on a later day)"
             break
         snap, base = fq.snapshot, ARMS[arms[0]].cfg
         degraded: list[str] = []
@@ -262,6 +272,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--series", type=int, default=6, help="code-made questions per run")
     ap.add_argument("--max-picks", type=int, default=12, help="Polymarket questions per run")
     ap.add_argument("--max-run-usd", type=float, default=DEFAULT_MAX_RUN_USD)
+    ap.add_argument("--max-minutes", type=float, default=DEFAULT_MAX_MINUTES, help="start no new question after this many minutes")
     a = ap.parse_args(argv)
     names = [x.strip() for x in a.experiment.split(",") if x.strip()]
     if not names or any(n not in EXPERIMENTS for n in names) or len(set(names)) != len(names):
@@ -325,7 +336,7 @@ def main(argv: list[str] | None = None) -> int:
             qs = qs[:max(0, exp.max_picked - picked_for(exp, ROOT))]
             run_arms, owners = plan([exp.name] + [e.name for e in joined])
             summary = asyncio.run(run_questions(qs, run_arms, clock, llm, spend, news, max_run_usd=a.max_run_usd,
-                                                experiment=exp.name, owners=owners))
+                                                experiment=exp.name, owners=owners, max_minutes=a.max_minutes))
     except GuardStop as e:
         summary = {"stopped": str(e)}
     finally:
