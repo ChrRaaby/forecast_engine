@@ -1,10 +1,11 @@
 """Cost watch (B-101, Christian 2026-11-23: "monitor those cost continuously, notify me as soon as estimates do not seem to hold").
 
 Compares what was really spent with the estimates and says OK or WARN per line. Read-only and free: it reads the archived run
-records and logs, the OpenRouter usage of the experiments key (GET /key) and a dated reading of the AskNews usage page. It runs in
+records and logs, the OpenRouter usage of the experiments key (GET /key), the OpenRouter account balance (GET /credits, B-106; needs
+OPENROUTER_MANAGEMENT_KEY in .env) and a dated reading of the AskNews usage page. It runs in
 the daily archive task (tools/build_monitor.py --sync-only: WARN lines land in data/runs/_sync.log) and by hand. When a line turns
 WARN, a Windows notification that stays on screen until it is closed is shown in the evening (Christian, 2026-11-24: "around 10 pm";
-the task has a 22:00 start): a run earlier in the day holds it back, and if the PC was off that evening the next run shows it.
+the task has a 22:00 start): a run earlier in the day holds it back, and if the PC was off that evening the next run shows it. An account balance close to running out (B-106) is shown at once, without waiting for the evening.
 
     poetry run python tools/cost_watch.py            # print the report; exit 1 if anything is WARN
     poetry run python tools/cost_watch.py --save --notify   # what the archive task does
@@ -58,6 +59,13 @@ class Limits:
     wallet_floor: float = 5.0
     google_free_per_month: int = 5000
     google_warn: int = 4000
+    # B-106: the OpenRouter account balance, shared by the live and experiments keys (it ran out on 2026-12-01 and every live forecast
+    # failed). Warn when it would last fewer than `balance_days` at the current pace or is below `balance_floor`; below `urgent_days`
+    # or `urgent_floor` the alert does not wait for the evening.
+    balance_days: float = 14.0
+    balance_floor: float = 25.0
+    urgent_days: float = 3.0
+    urgent_floor: float = 10.0
 
 
 CHEAP_ARMS = ("exp013-b-source", "exp013-c-writer", "exp013-d-news")
@@ -69,6 +77,7 @@ class Line:
     key: str
     status: str  # OK | WARN | INFO
     text: str
+    urgent: bool = False  # WARN that is shown at once, not held for the evening
 
 
 # ------------------------------------------------------------------------------------------------------------ facts
@@ -168,6 +177,26 @@ def openrouter_key() -> dict[str, float] | None:
         return None
 
 
+def openrouter_account() -> dict[str, float] | None:
+    """B-106: credits bought and used on the whole OpenRouter account. Only a management key may read it (a normal key gets 403)."""
+    import requests
+
+    key = os.getenv("OPENROUTER_MANAGEMENT_KEY")
+    if not key:
+        return None
+    try:
+        res = requests.get("https://openrouter.ai/api/v1/credits", headers={"Authorization": f"Bearer {key}"}, timeout=20)
+        if res.status_code in (401, 403):
+            print(f"warning: OpenRouter account balance unavailable: HTTP {res.status_code} (OPENROUTER_MANAGEMENT_KEY must be a "
+                  "management key)")
+            return None
+        d = res.json()["data"]
+        return {"credits": float(d["total_credits"]), "usage": float(d["total_usage"])}
+    except Exception as e:  # the watch still reports the rest
+        print(f"warning: OpenRouter account balance unavailable: {type(e).__name__}")
+        return None
+
+
 # ----------------------------------------------------------------------------------------------------------- checks
 def rate(rows: list[tuple[str, float]], now: datetime, days: int) -> float | None:
     """$ per day between the newest reading and the latest one at least `days` (else the oldest one >= 3 days) older."""
@@ -198,15 +227,39 @@ def wallet_at_horizon(reading: dict[str, Any], burn: float, horizon: date, today
 
 def evaluate(facts: list[dict[str, Any]], season: list[tuple[str, float]], key_rows: list[tuple[str, float]],
              key_limit: float | None, reading: dict[str, Any] | None, fastlane_credits: int, now: datetime,
-             lim: Limits = Limits()) -> list[Line]:
+             lim: Limits = Limits(), account: dict[str, float] | None = None,
+             account_rows: list[tuple[str, float]] | None = None) -> list[Line]:
     today, left = now.date(), max(0, (lim.horizon - now.date()).days)
     win = (now - timedelta(days=lim.window_days)).isoformat()[:19]
     recent = [f for f in facts if f["at"] >= win]
     live = [f for f in recent if f["arm"] == "live"]
     out: list[Line] = []
 
-    def add(key: str, bad: bool | None, text: str) -> None:
-        out.append(Line(key, "INFO" if bad is None else "WARN" if bad else "OK", text))
+    def add(key: str, bad: bool | None, text: str, urgent: bool = False) -> None:
+        out.append(Line(key, "INFO" if bad is None else "WARN" if bad else "OK", text, urgent and bool(bad)))
+
+    # 0 OpenRouter account balance (B-106): pace from the account's own readings, else live key + experiments key
+    if account is None:
+        add("OpenRouter account balance", None, "OpenRouter account balance not checked: put a management key in .env as "
+            "OPENROUTER_MANAGEMENT_KEY (B-106)")
+    else:
+        balance = account["credits"] - account["usage"]
+        pace, how = rate(account_rows or [], now, lim.window_days), "account"
+        if pace is None:
+            parts = [rate(season, now, lim.window_days), rate(key_rows, now, lim.window_days)]
+            pace = sum(p for p in parts if p) if any(parts) else None
+            how = "live key + experiments key"
+        if pace and pace > 0:
+            days = balance / pace
+            add("OpenRouter account balance", balance < lim.balance_floor or days < lim.balance_days,
+                f"OpenRouter account: ${balance:.2f} left (${account['credits']:.2f} bought, ${account['usage']:.2f} used), ${pace:.2f} a "
+                f"day ({how}): about {days:.0f} days, runs out around {today + timedelta(days=min(days, 3000))}; warn below "
+                f"{lim.balance_days:.0f} days or ${lim.balance_floor:.0f}. Top up at openrouter.ai",
+                urgent=balance < lim.urgent_floor or days < lim.urgent_days)
+        else:
+            add("OpenRouter account balance", balance < lim.balance_floor,
+                f"OpenRouter account: ${balance:.2f} left (${account['credits']:.2f} bought, ${account['usage']:.2f} used); no pace yet; "
+                f"warn below ${lim.balance_floor:.0f}", urgent=balance < lim.urgent_floor)
 
     # 1 live $ per question
     for h, est, warn in lim.live_per_q:
@@ -327,16 +380,23 @@ def run(save: bool, notify: bool, now: datetime | None = None, out_dir: Path = O
     runs = runs or ROOT / "data" / "runs"
     out_dir_history = out_dir / "history.jsonl"
     rows = [json.loads(x) for x in out_dir_history.read_text(encoding="utf-8").splitlines()] if out_dir_history.exists() else []
-    key = openrouter_key()
+    key, account = openrouter_key(), openrouter_account()
+    reading_now: dict[str, Any] = {"at": now.isoformat()[:16]}
     if key:
-        rows.append({"at": now.isoformat()[:16], "experiments_key_usd": key["usage"]})
+        reading_now["experiments_key_usd"] = key["usage"]
+    if account:
+        reading_now |= {"account_usage_usd": account["usage"], "account_credits_usd": account["credits"]}
+    if len(reading_now) > 1:
+        rows.append(reading_now)
     key_rows = [(r["at"], float(r["experiments_key_usd"])) for r in rows if "experiments_key_usd" in r]
+    account_rows = [(r["at"], float(r["account_usage_usd"])) for r in rows if "account_usage_usd" in r]
     reading = asknews_reading([out_dir / "asknews_usage.json", FASTLANE / "asknews_usage.json"])
     lane = (read_json(FASTLANE / "asknews.json") or {}).get("by_day", {})
     since = (now - timedelta(days=Limits().window_days)).date().isoformat()
     lane_credits = sum(int(v) for d, v in lane.items() if d >= since)
     start = min(now - timedelta(days=31), datetime(2026, 11, 14, 20, 13, tzinfo=timezone.utc))
-    lines = evaluate(load_facts(runs, start), season_readings(runs), key_rows, key["limit"] if key else None, reading, lane_credits, now)
+    lines = evaluate(load_facts(runs, start), season_readings(runs), key_rows, key["limit"] if key else None, reading, lane_credits, now,
+                     account=account, account_rows=account_rows)
     previous = read_json(out_dir / "latest.json")
     fresh = new_warnings(lines, previous, now)
     told = dict((previous or {}).get("notified", {}))
@@ -344,8 +404,10 @@ def run(save: bool, notify: bool, now: datetime | None = None, out_dir: Path = O
     told = {k: v for k, v in told.items() if k in warn_keys}  # a line that is fine again is notified anew next time
     waiting = (previous or {}).get("waiting", {})  # line -> when it was first due to be told, so a missed evening is caught up
     waiting = {x.key: waiting.get(x.key, now.isoformat()) for x in fresh}
-    due = [x for x in fresh if evening_due(datetime.fromisoformat(waiting[x.key]), now)]
-    if notify and due and toast("Forecast bot: cost estimate does not hold", "; ".join(x.text for x in due)):
+    due = [x for x in fresh if x.urgent or evening_due(datetime.fromisoformat(waiting[x.key]), now)]
+    title = ("Forecast bot: OpenRouter balance running low" if any(x.key == "OpenRouter account balance" for x in due)
+             else "Forecast bot: cost estimate does not hold")
+    if notify and due and toast(title, "; ".join(x.text for x in due)):
         told.update({x.key: now.isoformat() for x in due})
         waiting = {k: v for k, v in waiting.items() if k not in {x.key for x in due}}
     if save:
@@ -353,7 +415,7 @@ def run(save: bool, notify: bool, now: datetime | None = None, out_dir: Path = O
         (out_dir / "latest.md").write_text(report(lines, now), encoding="utf-8")
         (out_dir / "latest.json").write_text(json.dumps({"at": now.isoformat(), "lines": [x.__dict__ for x in lines], "notified": told,
                                                          "waiting": waiting}, indent=1), encoding="utf-8")
-        if key:
+        if len(reading_now) > 1:
             with out_dir_history.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(rows[-1]) + "\n")
     return lines

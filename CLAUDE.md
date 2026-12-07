@@ -71,7 +71,8 @@
   - model catalogue (B-96): newer models per vendor, price changes, retirements, from the live lists: `poetry run python tools/model_catalog.py` (snapshot in `data/model_catalog/`; exit 1 = one of our models missing or retiring)
   - cost watch (B-101): real spend vs the estimates, per question and projected: `poetry run python tools/cost_watch.py` (runs in the
     daily archive task: WARN lines in `data/runs/_sync.log`, report in `data/cost_watch/latest.md`, a Windows notification that stays on
-    screen, held until about 22:00, when a line turns WARN; AskNews wallet and prices come from `data/cost_watch/asknews_usage.json` or the fast lane's reading). Tell Christian
+    screen, held until about 22:00, when a line turns WARN; AskNews wallet and prices come from `data/cost_watch/asknews_usage.json` or the fast lane's reading; the OpenRouter account balance
+    (B-106) needs a management key in `.env` as `OPENROUTER_MANAGEMENT_KEY`, and a balance about to run out is shown at once). Tell Christian
     about new WARN lines
   - dry run: `poetry run python main.py --mode test_questions --max-questions 3`
   - outcomes of forecast questions: `poetry run python -m evals.outcomes` (also runs in the daily archive task)
