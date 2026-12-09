@@ -27,7 +27,7 @@ repaired. A refused block is kept in the sheet with the reasons. R0/R1 keep EXP-
   `max_uses`, the only way to bound a one-call reader beforehand, is honoured by Anthropic only. Hence R3 = Sonnet 5.5 ($2/$10 per M,
   on the frontier roster). Opus 5.5 at twice the token price would likely pass $0.15 (estimate).
 - **Browser on the PC:** three of three JavaScript-only links gave the figure a person sees (Power BI 1,734 active cases at 22/11/2026;
-  Texas DMV "1-20 of 1507 rows"; Netflix 7,300,000 views for the week to 15 Nov), in 2 to 9 seconds.
+  Texas DMV "1-20 of 1507 rows"; Netflix 7,300,000 views for the week to 15 Nov), in 2 to 9 seconds (all three compared with a screenshot; pages chosen, not drawn).
 - **Classifier:** it was a throw-away script in the EXP-013 thread's temporary folder, now `evals/source_links.py`. It runs on any
   question. Two corrections: short JSON answers and ordinary text with brackets (Wikipedia) were called JavaScript-only. Rerun on
   the 22 JavaScript links of 15 Nov (now): 19 still JavaScript-only, 2 readable, 1 blocked.
@@ -54,4 +54,30 @@ Which reader, if any, becomes the shadow arm "researcher brief instead of today'
 numbers desk part H's history step; real cost per question for R2 ($0.03–0.06 estimated) and R3 ($0.10–0.15 estimated).
 
 ## Results
-_(after the run)_
+Run 2026-12-05 (R0, R1, R3) and 2026-12-06/07 (R2; Gemini prepayment was empty on 5 Dec), Christian's go 2026-12-05, $2.10 of $3.25.
+15 questions (5 per group; 4 drawn questions excluded by hand before any spend because no figure existed yet). Every answer checked by
+hand in a browser on the day. Data: private repo, `experiments/B-102/` (combined sheet `run-20261205-combined/sheet.csv`).
+
+| Reader | Correct figure (hand) | Of those, accepted by the validator | Wrong | Cost per question, mean (booked) |
+|---|---|---|---|---|
+| R0 EXP-013 source step | 1 of 15 | 0 | 0 | $0.004 |
+| R1 real browser | 2 of 15 | 0 | 0 | $0.003 |
+| R2 gemini-3.8-flash loop | 4 of 15 | 3 | 0 | $0.075 (tokens $0.027 + Google queries $0.014 each, 3.5 per question) |
+| R3 Sonnet 5.5 + web search | 9 of 15 | 4 | 1 | $0.058 (search fee included in OpenRouter's returned cost) |
+
+Per group, correct (hand): JavaScript R0 0, R1 1, R2 1, R3 2; index R0 1, R1 1, R2 1, R3 3; no usable link R0 0, R1 0, R2 2, R3 4 (of 5 each).
+Three JavaScript questions share one CDC FluView dashboard that no reader read.
+
+**Pass rules: every reader fails.** Best accepted-and-correct: R3 4 of 15 (exact 95% interval 8%–55%); needed 8. By hand R3 was right on
+9 of 15 (32%–84%). Under the fixed rule a refused figure counts as invented; on hand check **no reader produced a made-up figure**: every
+refusal of a correct figure was a page the validator could not read back (paywall, 403, page updated since, value composed from an
+infobox, missing date). R3's one wrong figure was a poll average 0.1 off after the page moved. R1 did not solve the JavaScript group (0 of 5
+accepted). R2 mostly gave up; 7 of its answers were malformed "not found" blocks (fields filled without a value).
+
+Report-back items: no reader goes to a shadow arm on this evidence. R3 is the only candidate; its blocker is the quote rule, not
+invention. History tables: R3 10 of 10 hand-checked rows correct, but only 12 of 37 rows on a page it fetched; not enough to judge
+against part H's history step. Costs: R3 below its estimate ($0.10–0.15), R2 above ($0.03–0.06) because Google search fees are now paid.
+
+Proposed next step (judgement, needs its own card and Christian's go): decide in advance whether a quote from the search result counts
+when our own fetch fails, then rerun R3 on fresh questions.
+
