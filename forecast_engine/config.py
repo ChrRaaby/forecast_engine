@@ -135,6 +135,30 @@ class NewsConfig:
 
 
 @dataclass(frozen=True)
+class ResearcherConfig:
+    """EXP-024 (B-108): B-102's reader R3 as a research step. One OpenRouter /responses call to a model with the provider's own web
+    search finds the current value of what the question resolves on, its history and recent developments, as a JSON block. The block
+    goes into the research with a label per figure: "checked on the page" (the quote is on the page as we fetch it ourselves) or "not
+    checked" (we could not read the page back). Nothing is refused for being unchecked (Christian, 2026-12-09); a block that is not
+    JSON, or a current value without a link, is dropped. Prompt and limits as in B-102 (tests/test_research_researcher.py keeps the
+    prompt equal to evals/researcher.py's R3)."""
+
+    model: str = "anthropic/claude-sonnet-5.5"
+    max_searches: int = 2  # Anthropic honours max_uses; B-102: 1 search per question on average
+    max_output_tokens: int = 4000
+    reasoning_effort: str = "low"
+    # list price 2026-11-24, used when OpenRouter returns no cost; B-102: the returned cost includes the search fee
+    usd_per_m_in: float = 2.0
+    usd_per_m_out: float = 10.0
+    usd_per_search: float = 0.01
+    max_cost_usd_per_q: float = 0.15  # one call can't be stopped midway: bounded by the limits above, flagged when over
+    timeout_s: float = 240.0
+    quote_max_chars: int = 200
+    check_links: int = 2  # pages fetched for the label: the source link and up to one more cited link
+    prompt_version: str = "exp024-researcher-2026-12-09"
+
+
+@dataclass(frozen=True)
 class ResearchConfig:
     # Tried in order; each available provider contributes items. Providers without credentials are skipped.
     providers: tuple[str, ...] = ("asknews_latest", "gemini_grounded")
@@ -154,6 +178,8 @@ class ResearchConfig:
     source_block: SourceBlockConfig | None = None
     brief_writer: BriefWriterConfig | None = None
     news: NewsConfig | None = None
+    # EXP-024 (B-108) researcher block, shadow runner only, like the research v2 steps. None = off (every live config).
+    researcher: ResearcherConfig | None = None
 
 
 @dataclass(frozen=True)
@@ -182,7 +208,7 @@ class BotConfig:
         for f in d["forecasters"]:
             if f["service_tier"] is None and f["standard_every"] == 0:
                 del f["service_tier"], f["standard_every"]  # B-105 off: dict and config_hash() as before the fields existed
-        for step in ("followup", "source_block", "brief_writer", "news"):
+        for step in ("followup", "source_block", "brief_writer", "news", "researcher"):
             if d["research"][step] is None:
                 del d["research"][step]  # off: leave the dict, and so config_hash(), as it was before the field existed
         return d
@@ -281,6 +307,14 @@ CHALLENGER_SHADOWS: dict[str, BotConfig] = {
 # To stop it, remove **EXP016_SHADOWS.
 EXP016_SHADOWS: dict[str, BotConfig] = {
     "exp016-s1-per-value": replace(DEFAULT_CONFIG, prompt_version="per-value-discrete-2026-11-15"),
+}
+# EXP-024 (B-108, card docs/experiments/EXP-024-researcher-shadow.md; build approved by Christian 2026-12-09): the cheap ensemble on
+# the live research (EXP013_FULL_RESEARCH, shared with the live forecast through the per-question cache) without and with the
+# researcher block. Built but NOT switched on: switching on (adding **EXP024_ARMS to SHADOW_CONFIGS) needs Christian's own go and an
+# OpenRouter top-up first. About $0.08 a question (researcher ~$0.06 + two cheap forecasts).
+EXP024_ARMS: dict[str, BotConfig] = {
+    "exp024-control": replace(DEFAULT_CONFIG, research=EXP013_FULL_RESEARCH),
+    "exp024-researcher": replace(DEFAULT_CONFIG, research=replace(EXP013_FULL_RESEARCH, researcher=ResearcherConfig())),
 }
 SHADOW_CONFIGS: dict[str, BotConfig] = {"cheap": DEFAULT_CONFIG, "cheap-old-prompt": EXP002_OLD_PROMPT_SHADOW, **EXP008_ARMS,
                                         **EXP013_ARMS, **CHALLENGER_SHADOWS, **EXP016_SHADOWS}

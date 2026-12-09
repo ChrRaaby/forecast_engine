@@ -60,7 +60,7 @@ CREDITS_LATEST, CREDITS_HISTORICAL = 1, 5  # research/03; the historical price i
 
 # A step that takes longer is dropped (the research then keeps the base text for it). Longest seen in the first week: writer 53 s,
 # fetch + extraction 26 s, news 33 s; the news step also waits its turn for AskNews's 12 s spacing when several questions run.
-STEP_TIMEOUT_S = {"source_block": 90.0, "brief_writer": 90.0, "news": 240.0}
+STEP_TIMEOUT_S = {"source_block": 90.0, "brief_writer": 90.0, "news": 240.0, "researcher": 330.0}  # researcher: EXP-024
 
 
 class StepFailed(RuntimeError):
@@ -68,7 +68,7 @@ class StepFailed(RuntimeError):
 
 
 def active(cfg: ResearchConfig) -> bool:
-    return any(s is not None for s in (cfg.source_block, cfg.brief_writer, cfg.news))
+    return any(s is not None for s in (cfg.source_block, cfg.brief_writer, cfg.news, cfg.researcher))
 
 
 def is_replay(clock: Clock) -> bool:
@@ -96,9 +96,10 @@ async def apply(q: QuestionSnapshot, bundle: ResearchBundle, clock: Clock, cfg: 
     out = copy_bundle(bundle)
     cache = {} if cache is None else cache
     steps = [(name, step, scfg) for name, step, scfg in (("news", _news, cfg.news), ("brief_writer", _brief_writer, cfg.brief_writer),
-                                                         ("source_block", _source_block, cfg.source_block)) if scfg is not None]
+                                                         ("source_block", _source_block, cfg.source_block),
+                                                         ("researcher", _researcher, cfg.researcher)) if scfg is not None]
     builders = {"news": lambda c: _build_news(q, clock, c, llm), "brief_writer": lambda c: _build_brief(q, clock, c),
-                "source_block": lambda c: _build_source_block(q, clock, c, llm)}
+                "source_block": lambda c: _build_source_block(q, clock, c, llm), "researcher": lambda c: _build_researcher(q, clock, c)}
     for name, _, scfg in steps:
         if (name, scfg) not in cache:
             cache[(name, scfg)] = asyncio.ensure_future(asyncio.wait_for(builders[name](scfg), STEP_TIMEOUT_S[name]))
@@ -112,6 +113,18 @@ async def apply(q: QuestionSnapshot, bundle: ResearchBundle, clock: Clock, cfg: 
             why = str(e) if isinstance(e, StepFailed) else f"{type(e).__name__}: {e}"
             out.errors.append(f"exp013 {name} failed: {why}")
     return out
+
+
+def _researcher(out: ResearchBundle, result: tuple) -> None:
+    from . import research_researcher  # EXP-024; imported here because it builds on this module
+
+    research_researcher.merge(out, result)
+
+
+async def _build_researcher(q: QuestionSnapshot, clock: Clock, cfg):
+    from . import research_researcher
+
+    return await research_researcher.build(q, clock, cfg)
 
 
 # ------------------------------------------------------------------------------------------------------ B/E: source block
