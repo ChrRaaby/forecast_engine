@@ -53,6 +53,9 @@ class Limits:
     # $0.166, and Christian accepted about $0.17 per question, up to about $124, on 2026-11-23.
     cheap_line: float = 60.0
     frontier_arm_est: float = 124.0
+    # EXP-024 researcher shadow (B-108, card): about $0.08 a question for both arms + the researcher, ~$16 to 2027-01-31
+    exp024_line: float = 25.0
+    exp024_per_q: tuple[float, float] = (0.08, 0.12)
     frontier_arm_per_q: tuple[float, float] = (0.17, 0.20)
     asknews_per_q: tuple[float, float] = (7.0, 9.0)
     asknews_burn: tuple[float, float] = (42.0, 52.5)  # credits/day, whole account, 16-23 Nov; warn 25% above
@@ -70,6 +73,7 @@ class Limits:
 
 CHEAP_ARMS = ("exp013-b-source", "exp013-c-writer", "exp013-d-news")
 FRONTIER_ARMS = ("exp013-f-frontier-full", "exp013-frontier-old")
+EXP024_ARMS = ("exp024-control", "exp024-researcher")
 
 
 @dataclass
@@ -310,6 +314,17 @@ def evaluate(facts: list[dict[str, Any]], season: list[tuple[str, float]], key_r
                 f"projected ${proj:.0f} by {lim.horizon}; accepted up to ${lim.frontier_arm_est:.0f}")
             add("EXP-013 frontier arm per question", per_q > lim.frontier_arm_per_q[1], f"EXP-013 frontier arm: ${per_q:.3f} per "
                 f"question ({len(fr_ok)} answered); accepted ${lim.frontier_arm_per_q[0]:.2f}, warn above ${lim.frontier_arm_per_q[1]:.2f}")
+    # 4b EXP-024 researcher shadow (both arms + the researcher call, per question)
+    e24 = [f for f in facts if f["arm"] in EXP024_ARMS]
+    if e24:
+        start = min(datetime.fromisoformat(f["at"]).replace(tzinfo=timezone.utc) for f in e24)
+        days = max(1.0, (now - start).total_seconds() / 86400)
+        spent = arm_spend(EXP024_ARMS, e24)
+        per_q = spent / max(1, len({f["qid"] for f in e24}))
+        proj = spent + spent / days * left
+        add("EXP-024 researcher shadow", proj > lim.exp024_line or per_q > lim.exp024_per_q[1],
+            f"EXP-024 researcher shadow: ${spent:.2f} so far, ${per_q:.3f} per question (estimate ${lim.exp024_per_q[0]:.2f}, warn above "
+            f"${lim.exp024_per_q[1]:.2f}), projected ${proj:.0f} by {lim.horizon} (line ${lim.exp024_line:.0f})")
     # 5 AskNews (our bookkeeping; live + shadows, plus the fast lane's own count)
     if live:
         ours = sum(f["credits"] for f in recent)  # all spend, for the burn

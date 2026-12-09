@@ -92,6 +92,16 @@ def test_exp013_lines():
     assert "(2 answered)" in _lines(both)["EXP-013 frontier arm per question"].text  # F and its successor are one line
 
 
+def test_exp024_line():
+    assert "EXP-024 researcher shadow" not in _lines([_fact()])  # switched off: no line
+    q = lambda arm, i, f, st: {**_fact(arm, 5, f, st), "qid": i}  # noqa: E731
+    ok = [x for i in range(10) for x in (q("exp024-control", i, 0.01, 0), q("exp024-researcher", i, 0.01, 0.06))]
+    x = _lines(ok)["EXP-024 researcher shadow"]
+    assert x.status == "OK" and "$0.080 per question" in x.text
+    dear = [x for i in range(10) for x in (q("exp024-control", i, 0.01, 0), q("exp024-researcher", i, 0.01, 0.15))]
+    assert _lines(dear)["EXP-024 researcher shadow"].status == "WARN"
+
+
 def test_asknews_lines_name_the_driver():
     reading = {"as_of": "2026-11-23", "renews": "2026-11-29", "period_used": 891, "plan_credits": 500, "wallet_usd": 21.42,
                "usd_per_credit": 0.0092}
