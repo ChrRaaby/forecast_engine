@@ -111,7 +111,9 @@ def record_facts(name: str, r: dict[str, Any], seen: set[tuple]) -> dict[str, An
             gemini_steps += step_cost(c)
     return {"arm": m.group(1) if m else "live", "at": r["as_of"][:19], "qid": r["question"]["question_id"],
             "hash": r.get("config_hash"), "forecasts": forecasts, "openrouter_steps": openrouter_steps, "gemini_steps": gemini_steps,
-            "credits": credits, "queries": queries}
+            "credits": credits, "queries": queries,
+            # no member answered (e.g. the 2026-12-01 outage): spend still counts, per-question averages leave it out
+            "ok": bool(r.get("n_forecasters_ok", True))}
 
 
 def load_facts(runs: Path, since: datetime) -> list[dict[str, Any]]:
@@ -232,7 +234,10 @@ def evaluate(facts: list[dict[str, Any]], season: list[tuple[str, float]], key_r
     today, left = now.date(), max(0, (lim.horizon - now.date()).days)
     win = (now - timedelta(days=lim.window_days)).isoformat()[:19]
     recent = [f for f in facts if f["at"] >= win]
-    live = [f for f in recent if f["arm"] == "live"]
+    answered = [f for f in recent if f.get("ok", True)]  # failed records cost ~$0 and would pull the per-question averages down
+    live = [f for f in answered if f["arm"] == "live"]
+    failed = sum(1 for f in recent if f["arm"] == "live" and not f.get("ok", True))
+    left_out = f"; {failed} failed left out" if failed else ""
     out: list[Line] = []
 
     def add(key: str, bad: bool | None, text: str, urgent: bool = False) -> None:
@@ -267,7 +272,7 @@ def evaluate(facts: list[dict[str, Any]], season: list[tuple[str, float]], key_r
         if v:
             mean = sum(v) / len(v)
             add(f"live per question ({h})", mean > warn if len(v) >= lim.min_questions else None,
-                f"live forecasts cost ${mean:.3f} per question on OpenRouter (last {lim.window_days} days, {len(v)} questions); "
+                f"live forecasts cost ${mean:.3f} per question on OpenRouter (last {lim.window_days} days, {len(v)} questions{left_out}); "
                 f"estimate ${est:.2f}, warn above ${warn:.2f}")
     # 2 season cap
     r = rate(season, now, lim.window_days)
@@ -299,17 +304,18 @@ def evaluate(facts: list[dict[str, Any]], season: list[tuple[str, float]], key_r
         fr = [f for f in facts if f["arm"] in FRONTIER_ARMS]
         if fr:
             spent = sum(f["forecasts"] for f in fr)
-            proj, per_q = spent + spent / days * left, spent / len(fr)
+            fr_ok = [f for f in fr if f.get("ok", True)]
+            proj, per_q = spent + spent / days * left, sum(f["forecasts"] for f in fr_ok) / max(1, len(fr_ok))
             add("EXP-013 frontier arm", proj > lim.frontier_arm_est, f"EXP-013 frontier arm (F / frontier-old): ${spent:.2f} so far, "
                 f"projected ${proj:.0f} by {lim.horizon}; accepted up to ${lim.frontier_arm_est:.0f}")
             add("EXP-013 frontier arm per question", per_q > lim.frontier_arm_per_q[1], f"EXP-013 frontier arm: ${per_q:.3f} per "
-                f"question ({len(fr)} questions); accepted ${lim.frontier_arm_per_q[0]:.2f}, warn above ${lim.frontier_arm_per_q[1]:.2f}")
+                f"question ({len(fr_ok)} answered); accepted ${lim.frontier_arm_per_q[0]:.2f}, warn above ${lim.frontier_arm_per_q[1]:.2f}")
     # 5 AskNews (our bookkeeping; live + shadows, plus the fast lane's own count)
     if live:
-        ours = sum(f["credits"] for f in recent)
-        per_q = ours / len(live)
+        ours = sum(f["credits"] for f in recent)  # all spend, for the burn
+        per_q = sum(f["credits"] for f in answered) / len(live)
         add("AskNews per question", per_q > lim.asknews_per_q[1] if len(live) >= lim.min_questions else None,
-            f"AskNews: {per_q:.1f} credits per question (last {lim.window_days} days, {len(live)} questions); estimate "
+            f"AskNews: {per_q:.1f} credits per question (last {lim.window_days} days, {len(live)} questions{left_out}); estimate "
             f"{lim.asknews_per_q[0]:.0f}, warn above {lim.asknews_per_q[1]:.0f}")
         burn = (ours + fastlane_credits) / lim.window_days
         driver = "fast lane" if fastlane_credits > ours else "live bot + shadows"
