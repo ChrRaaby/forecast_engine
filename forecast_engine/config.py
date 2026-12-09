@@ -310,14 +310,14 @@ EXP016_SHADOWS: dict[str, BotConfig] = {
 }
 # EXP-024 (B-108, card docs/experiments/EXP-024-researcher-shadow.md; build approved by Christian 2026-12-09): the cheap ensemble on
 # the live research (EXP013_FULL_RESEARCH, shared with the live forecast through the per-question cache) without and with the
-# researcher block. Built but NOT switched on: switching on (adding **EXP024_ARMS to SHADOW_CONFIGS) needs Christian's own go and an
-# OpenRouter top-up first. About $0.08 a question (researcher ~$0.06 + two cheap forecasts).
+# researcher block. Switched on 2026-12-09 (Christian: "go ahead and merge and switch it on", he tops up OpenRouter). About $0.08 a
+# question (researcher ~$0.06 + two cheap forecasts). To stop it, remove **EXP024_ARMS from SHADOW_CONFIGS.
 EXP024_ARMS: dict[str, BotConfig] = {
     "exp024-control": replace(DEFAULT_CONFIG, research=EXP013_FULL_RESEARCH),
     "exp024-researcher": replace(DEFAULT_CONFIG, research=replace(EXP013_FULL_RESEARCH, researcher=ResearcherConfig())),
 }
 SHADOW_CONFIGS: dict[str, BotConfig] = {"cheap": DEFAULT_CONFIG, "cheap-old-prompt": EXP002_OLD_PROMPT_SHADOW, **EXP008_ARMS,
-                                        **EXP013_ARMS, **CHALLENGER_SHADOWS, **EXP016_SHADOWS}
+                                        **EXP013_ARMS, **CHALLENGER_SHADOWS, **EXP016_SHADOWS, **EXP024_ARMS}
 # Wide mode (Cup + main site, ADR-0007) uses Gemini search only, to keep AskNews credits (Pro plan, ~600/month) for tournament
 # questions and backtest archive searches (Christian, 2026-10-03).
 WIDE_CONFIG = replace(DEFAULT_CONFIG, research=replace(DEFAULT_CONFIG.research, providers=("gemini_grounded",)))

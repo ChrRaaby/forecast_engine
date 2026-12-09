@@ -153,9 +153,10 @@ def test_block_goes_right_after_the_resolution_source(monkeypatch):
     assert out.items[0].source == rr.RESEARCHER
 
 
-def test_built_but_switched_off():
-    assert not any(n.startswith("exp024") for n in SHADOW_CONFIGS)
-    for cfg in (DEFAULT_CONFIG, TOURNAMENT_CONFIG, TOURNAMENT_BASE_CONFIG, WIDE_CONFIG, *SHADOW_CONFIGS.values()):
+def test_switched_on_as_shadows_only():
+    assert {n: SHADOW_CONFIGS[n] for n in SHADOW_CONFIGS if n.startswith("exp024")} == EXP024_ARMS
+    others = [c for n, c in SHADOW_CONFIGS.items() if not n.startswith("exp024")]
+    for cfg in (DEFAULT_CONFIG, TOURNAMENT_CONFIG, TOURNAMENT_BASE_CONFIG, WIDE_CONFIG, *others):
         assert cfg.research.researcher is None and "researcher" not in cfg.to_dict()["research"]
     ctl, arm = EXP024_ARMS["exp024-control"], EXP024_ARMS["exp024-researcher"]
     assert ctl.research == EXP013_FULL_RESEARCH and arm.research == replace(EXP013_FULL_RESEARCH, researcher=CFG)

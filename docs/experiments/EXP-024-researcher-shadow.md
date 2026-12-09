@@ -49,7 +49,7 @@ Christian's go on this card (build, then cost)._
 ## Build (free, then Christian's go to switch on)
 Built 2026-12-09 on Christian's go ("go ahead with the build"): `forecast_engine/research_researcher.py`, step `researcher` in
 `research_v2.apply`, `ResearcherConfig`, `EXP024_ARMS` in `config.py` (not in `SHADOW_CONFIGS`), cost-watch line, tests
-`tests/test_research_researcher.py`. To switch on: add `**EXP024_ARMS` to `SHADOW_CONFIGS` (own go). Planned at drafting:
+`tests/test_research_researcher.py`. Switched on 2026-12-09 on Christian's go ("go ahead and merge and switch it on i will take care of the topup"); to stop: remove `**EXP024_ARMS` from `SHADOW_CONFIGS`. Planned at drafting:
 - `forecast_engine/research_researcher.py` (or similar): call R3, render the block with the two labels, cache per question.
 - `config.py`: `ResearcherConfig` on the research config; `EXP024_SHADOWS` with the two arms in `SHADOW_CONFIGS`; live configs unchanged.
 - Code provenance line and offline tests (rendering, labels, drop rules, cost cap, cache shared by the arms). The tool-only
