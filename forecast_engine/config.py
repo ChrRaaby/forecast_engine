@@ -268,6 +268,12 @@ CHALLENGER_SHADOWS: dict[str, BotConfig] = {
     "challenger-gemini-4-carbon": replace(TOURNAMENT_BASE_CONFIG, forecasters=(
                                               ForecasterSpec("google/gemini-4-carbon", service_tier="flex", standard_every=5),),
                                           min_successful_forecasters=1),
+    # EXP-021 / EXP-023 (Christian, 2026-12-09, docs/experiments/EXP-021-roster-challengers.md): GPT-6.2 Sol beside GPT-6.1 Sol and
+    # Gemini 4 Neon beside Gemini 3.1 Pro / Carbon, same shape as Carbon, standard tier, never published. Stop: remove the entries.
+    "challenger-gpt-6.2-sol": replace(TOURNAMENT_BASE_CONFIG, forecasters=(ForecasterSpec("openai/gpt-6.2-sol"),),
+                                      min_successful_forecasters=1),
+    "challenger-gemini-4-neon": replace(TOURNAMENT_BASE_CONFIG, forecasters=(ForecasterSpec("google/gemini-4-neon"),),
+                                        min_successful_forecasters=1),
 }
 # EXP-016 (B-98, F-24; Christian's OK 2026-11-15): spiky counts arm S1 as an unpublished shadow after an inconclusive screen.
 # The cheap ensemble with the per-value prompt variant, run ONLY on discrete questions with <= 25 possible values (main.py skips it

@@ -82,6 +82,7 @@ def test_live_is_exactly_the_tested_arm_f_and_no_shadow_moved():
         "exp008-c-against": "356fe2183b98", "exp008-d-control": "a6f01cf6b06d", "exp013-b-source": "76e6c4634237",
         "exp013-c-writer": "aabd61c581b0", "exp013-d-news": "c2d6fa167d8d", "exp013-frontier-old": "f3c50c57f8d1",
         "challenger-gemini-4-carbon": "b9e3a8b98266",  # B-105 flex (was 3a166d58d59b until 2026-11-29)
+            "challenger-gpt-6.2-sol": "d30f58c6d534", "challenger-gemini-4-neon": "1479fae90771",  # EXP-021 / EXP-023, 2026-12-09
             "exp016-s1-per-value": "045d4c18569c"}
 
 
