@@ -63,7 +63,10 @@ As B-102: public links only, the guarded page opener, no prediction-market sites
 Public repo gets counts and short quotes (under 200 characters) only.
 
 ## Results (generated)
-_(after the run)_
+**Step 0, 2026-12-09 ($0.062, question 46429):** Christian chose Rule E and gave a go up to $3.00 (2026-12-09). The `/responses` answer
+carries only the searched links (`openrouter:web_search` item: query + source URLs) and no annotations: **no provider text**, so Rule E
+cannot be built on this path. Run stopped as the card says; nothing more spent. (Side note, not a result: on 46429 R3 returned 9
+"Clear" member states with a quote from the tracker page, the band the question resolved on.)
 
 ## Decision
 _(Christian)_
