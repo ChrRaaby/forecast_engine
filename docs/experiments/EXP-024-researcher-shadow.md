@@ -36,7 +36,8 @@ Christian's go on this card (build, then cost)._
   stops the arm early.
 - **Cost estimate:** researcher $0.058 a question (B-102 mean) + two cheap-ensemble forecasts. Roughly $0.08 a question, $2.50 a week,
   about $16 to 31 Jan 2027 from switch-on mid-December. Experiments key ($119 of $250 used, 2026-12-09). Note: the OpenRouter account
-  itself had $78 left on 2026-12-09 (about 33 days at $2.37 a day); this arm adds about $0.35 a day.
+  itself had about $73 left on 2026-12-09 at $4.41 a day (runs out around 25 Dec, cost check of that day); this arm adds about $0.35 a day,
+  so it needs a top-up before switch-on.
 - **Decision rule (fixed before switch-on):**
   - **Review at 100 resolved paired questions** (expected around late January / February 2027), interim look at 50 for harm only.
   - **Adopt (propose for live, its own go):** arm minus control above 0 with the 95% interval excluding 0, and the made-up-figure check
