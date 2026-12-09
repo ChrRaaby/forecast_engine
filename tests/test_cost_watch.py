@@ -57,6 +57,20 @@ def test_live_cost_per_question_warns_above_its_limit_and_only_with_enough_quest
     assert f"live per question ({LIVE_HASH})" not in _lines(old)
 
 
+def test_failed_questions_are_left_out_of_per_question_averages():
+    # 2026-12-01: the account ran dry, most live forecasts failed and cost ~$0; they must not make the averages look cheap
+    rows = [_fact() for _ in range(10)] + [_fact(forecasts=0.0, steps=0.0, credits=0) | {"ok": False} for _ in range(30)]
+    rows += [_fact("exp013-b-source", 2, 0.01, 0, credits=0), _fact("exp013-frontier-old", 2, 0.15, 0, credits=0)]
+    rows += [_fact("exp013-frontier-old", 2, 0.0, 0, credits=0) | {"ok": False} for _ in range(5)]
+    x = _lines(rows)
+    live = x[f"live per question ({LIVE_HASH})"].text
+    assert "$0.190 per question" in live and "30 failed left out" in live
+    assert "7.0 credits per question" in x["AskNews per question"].text
+    assert "$0.150 per question (1 answered)" in x["EXP-013 frontier arm per question"].text
+    assert cw.record_facts("20261201T180000Z-tournament", _record([]) | {"n_forecasters_ok": 0}, set())["ok"] is False
+    assert cw.record_facts("20261201T180000Z-tournament", _record([]), set())["ok"] is True
+
+
 def test_season_and_key_projections():
     slow, fast = [("2026-11-13T10:00", 31.0), ("2026-11-23T10:00", 41.0)], [("2026-11-13T10:00", 31.0), ("2026-11-23T10:00", 101.0)]
     assert _lines([], season=slow)["season cap"].status == "OK" and _lines([], season=fast)["season cap"].status == "WARN"
@@ -75,7 +89,7 @@ def test_exp013_lines():
     assert _lines(at_accepted)["EXP-013 frontier arm per question"].status == "OK"  # Christian accepted ~$0.17 (2026-11-23)
     assert _lines([_fact("exp013-c-writer", 9, 1.0, 0, gemini=12.0)])["EXP-013 cheap arms"].status == "WARN"
     both = [_fact("exp013-f-frontier-full", 9, 0.1, 0), _fact("exp013-frontier-old", 1, 0.1, 0), _fact("exp013-b-source", 9, 0, 0)]
-    assert "(2 questions)" in _lines(both)["EXP-013 frontier arm per question"].text  # F and its successor are one line
+    assert "(2 answered)" in _lines(both)["EXP-013 frontier arm per question"].text  # F and its successor are one line
 
 
 def test_asknews_lines_name_the_driver():
