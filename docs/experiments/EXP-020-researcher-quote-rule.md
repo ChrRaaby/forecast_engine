@@ -69,4 +69,5 @@ cannot be built on this path. Run stopped as the card says; nothing more spent. 
 "Clear" member states with a quote from the tracker page, the band the question resolved on.)
 
 ## Decision
-_(Christian)_
+Stopped at step 0 and superseded (Christian, 2026-12-09, "agreed"): the strict check stays as a label, not a gate, and the
+researcher is tested in forecast scores as an unpublished shadow arm, EXP-024 (`EXP-024-researcher-shadow.md`). No rerun.
