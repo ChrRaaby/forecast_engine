@@ -102,8 +102,8 @@ def test_switched_on_as_shadows_live_hashes_unchanged():
     assert {n: c.config_hash() for n, c in EXP008_ARMS.items()} == {
         "exp008-b-gaps": "8c4994f4f24f", "exp008-c-against": "356fe2183b98", "exp008-d-control": "a6f01cf6b06d"}
     assert CONFIG_VERSION == "frontier-2026-11-24"
-    others = [c for n, c in SHADOW_CONFIGS.items() if n not in EXP013_ARMS]
-    # the cheap and wide configs and every shadow outside arms B-D read the base research only
+    others = [c for n, c in SHADOW_CONFIGS.items() if n not in EXP013_ARMS and not n.startswith("exp024")]
+    # the cheap and wide configs and every shadow outside arms B-D (and EXP-024, which reads the live research) read the base only
     for cfg in (DEFAULT_CONFIG, WIDE_CONFIG, EXP013_ARMS["exp013-frontier-old"], *others):
         assert not rv.active(cfg.research)
         assert not {"source_block", "brief_writer", "news"} & set(cfg.to_dict()["research"])
