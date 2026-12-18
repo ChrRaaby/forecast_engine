@@ -49,7 +49,7 @@ NEON = replace(SONNET, model="google/gemini-4-neon", usd_per_m_in=3.0, usd_per_m
 READERS = {"sonnet": SONNET, "neon": NEON}
 RESERVE_USD = {"sonnet": 0.25, "neon": 0.35}  # worst case kept free before a reader starts
 OUT_DIR = Path("experiments") / "EXP-026"
-VERDICTS = ("found", "wrong", "not found")
+VERDICTS = ("found", "wrong", "not found", "unverified")  # unverified: no source we could read; counts as not correct
 SHEET = ("question_id", "group", "type", "question", "reader", "status", "value", "as_of_date", "source_url", "quote", "label",
          "history_rows", "history_checked", "developments", "cost_usd", "over_cap", "seconds", "searches", "error",
          "checked_value", "verdict")
@@ -154,7 +154,7 @@ def report_lines(rows: list[dict[str, Any]]) -> list[str]:
     by = defaultdict(list)
     for r in rows:
         by[r["reader"]].append(r)
-    out = ["# EXP-026: Neon vs Sonnet as the researcher", "", "Counts. With 20 paired questions only a gap of about 5 is visible.", "",
+    out = ["# EXP-026: Neon vs Sonnet as the researcher", "", "Counts. With under 20 paired questions only a gap of about 5 is visible.", "",
            "| Reader | Questions | Value given | Labelled checked | Correct (hand) | Wrong (hand) | Cost mean / max | Searches mean | "
            "Seconds mean |", "|" + "---|" * 9]
     for name in READERS:
