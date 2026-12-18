@@ -25,6 +25,7 @@ Every run that spends money adds a row (tools append automatically). Costs are O
 | 2026-11-23 | F-18 | 20261123T222244Z | prompt check dates-yes-2026-11-07, 121 binary records (0 with reused arm A), cheap config | 726 | $1.726 | $14.974 | $165.03 |
 | 2026-12-07 | B-102 | 20261205T215654Z, 20261205T215747Z, 20261206T004844Z, 20261207T202444Z | researcher pilot, 4 readers × 15 questions (R3 via OpenRouter incl. search fee; R2 booked incl. Google queries at $0.014) | 60 | $2.096 | $17.070 | $162.93 |
 | 2026-12-09 | EXP-020 | step0-46429 | step 0: one R3 call (Sonnet 5.5 + web search) to see whether the API returns the provider's text; it does not, run stopped | 1 | $0.062 | $17.132 | $162.87 |
+| 2026-12-18 | EXP-026 | 20261218T202938Z, 20261218T203023Z | Neon vs Sonnet researcher, 2 readers × 17 questions via OpenRouter incl. search fees | 34 | $3.048 | $20.180 | $159.82 |
 
 ## EXP-008 research desk: separate line, $50 from the $100 PoC
 

@@ -65,8 +65,35 @@ Seed 1200, B-102's 15 and 46429/46571 left out. 19 drawn questions were excluded
 only 2 left, so the run has **17 questions** (2 / 5 / 5 / 5). The pass bar keeps its share: 60%, **11 of 17** (was 12 of 20).
 Expected cost 17 x $0.17, about $2.90 (cap $5 unchanged).
 
-## Results (generated)
-_(after the run)_
+## Results (2026-12-18, hand-checked)
+Spent **$3.05** of $5 (step 0 $0.17, the rest $2.88). Both readers on all 17 questions, the same minutes. Data: private data repo
+`experiments/EXP-026/` (combined sheet `run-20261218-combined/sheet.csv`, with the hand check of every figure and its source).
+
+| Reader | Value given | Labelled "checked on the page" | Correct (hand) | Wrong (hand) | Not found | Cost per question, mean / max | Seconds, mean |
+|---|---|---|---|---|---|---|---|
+| Sonnet 5.5 (live EXP-024) | 13 | 3 | **7 of 17** (95% CI 18-67%) | 2 | 7 (+1 unverified) | $0.080 / $0.165 | 10 |
+| Gemini 4 Neon | 12 | 3 | **11 of 17** (95% CI 38-86%) | 0 | 5 (+1 unverified) | $0.100 / $0.126 | 30 |
+
+Paired: both correct 7, only Neon 4, only Sonnet 0, neither 6. By group (Neon / Sonnet correct): javascript 2/1 of 2, index 3/1 of 5,
+no usable link 4/4 of 5, resolution page 2/1 of 5.
+
+**Decision rule: Neon passes** (11 of 17 = the 60% bar, at least Sonnet's count, no wrong figure, mean $0.100 under $0.15).
+
+How to read it:
+- Neon's edge is 4 questions to 0. A 4-0 split happens by chance about 1 time in 8 (two-sided sign test p = 0.125), so this shows
+  Neon is at least as good, not that it is clearly better.
+- Sonnet's 2 wrong figures were not invented: one was out of date (6th bird-flu case when MAFF had reported the 7th), one came from
+  a news site with a different measure than the UKMTO report the question resolves on (23% vs UKMTO's 18%). Neon went to the source
+  in both. Sonnet also gave 3 "near" figures that are not what the question counts (a year total, a single day, the latest portal entry).
+- Generous calls: 2 of Neon's 11 are today's level for a window that starts later (VIX, Tocumen temperature). Jobless claims 181,000
+  (both readers) could not be confirmed outside the readers; both quote the same DOL sentence, and it fits the revised prior week.
+  The EUA futures question had no source we could read (Barchart and ICE blocked); counted as not correct for both.
+- The "checked on the page" label was rare for both (3 each): most pages block our own fetch, as in B-102.
+- Neon is 3x slower (30 s vs 10 s), inside the 240 s timeout.
+
+## Follow-up (not part of this card)
+A third EXP-024 arm "exp024-researcher-neon" (cheap ensemble + Neon block) would add about $0.10 per question for the block plus the
+cheap ensemble's cost, on about 10 questions a day. Needs Christian's own go and a top-up of the experiments key (limit about 3 Jan).
 
 ## Decision
 _(Christian)_
