@@ -84,5 +84,7 @@ def test_unchecked_or_short_is_open_and_report_pairs():
     rows[15]["verdict"] = ""
     assert nr.verdict(rows, _rows("sonnet", 10))[0] == "open"
     assert nr.verdict(_rows("neon", 12, n=19), _rows("sonnet", 10))[0] == "open"
+    assert nr.verdict(_rows("neon", 11, n=17), _rows("sonnet", 10, n=17), n=17)[0] == "pass"  # 60%: 11 of 17
+    assert nr.verdict(_rows("neon", 10, n=17), _rows("sonnet", 9, n=17), n=17)[0] == "fail"
     text = "\n".join(nr.report_lines(_rows("neon", 12) + _rows("sonnet", 10)))
     assert "both correct 10, only Neon 2, only Sonnet 0, neither 8" in text and "Neon **pass**" in text

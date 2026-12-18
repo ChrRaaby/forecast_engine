@@ -59,6 +59,12 @@ AskNews filters articles by publication timestamp. That could stand in for the r
 (B-28) with a plain date rule and no model cost. It needs its own card. The current screen and its tests stay until the replacement is
 shown to catch the same leaks (CLAUDE.md: a leakage control is never weakened to make something pass).
 
+## Question draw (2026-12-18, before any spend)
+Seed 1200, B-102's 15 and 46429/46571 left out. 19 drawn questions were excluded by hand because their figure does not exist yet
+(events on 24-26 Dec, votes not held, Q4 figures due in January; reasons saved in `picks-2026-12-18.json`). The javascript group has
+only 2 left, so the run has **17 questions** (2 / 5 / 5 / 5). The pass bar keeps its share: 60%, **11 of 17** (was 12 of 20).
+Expected cost 17 x $0.17, about $2.90 (cap $5 unchanged).
+
 ## Results (generated)
 _(after the run)_
 
